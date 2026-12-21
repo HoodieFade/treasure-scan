@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.openai.com; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Treasure Scan · point your phone at a flea market table</title>
+<meta name="description" content="Point your camera at a flea market table and it stops on the thing that sold for more than its sticker. Attach the price sites you trust.">
+<meta property="og:title" content="Find the $5,000 card in the $1 box">
+<meta property="og:description" content="Point your camera at a flea market table and it stops on the thing that sold for more than its sticker.">
+<meta property="og:image" content="https://hoodiefade.github.io/treasure-scan/cover.jpg">
+<meta property="og:url" content="https://hoodiefade.github.io/treasure-scan/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://hoodiefade.github.io/treasure-scan/cover.jpg">
+<link rel="icon" href="avatar.jpg">
+<link rel="preload" href="fonts/geist-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="x" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" fill="currentColor"/></symbol></svg>
+<nav>
+  <a class="brand" href="https://x.com/HoodieFade_" target="_blank" rel="noopener" aria-label="HoodieFade on X"><img src="avatar.jpg" alt="" width="40" height="40">@HoodieFade_</a>
+  <div class="links"><a href="#sites">Price sites</a><a href="#teach">Teach it an item</a><a href="#agent">Give it to your AI</a><a href="#how">How it works</a></div>
+  <div class="cta"><a class="btn line hide-s" href="https://github.com/HoodieFade/treasure-scan" target="_blank" rel="noopener">GitHub</a><a class="btn dark follow" href="https://x.com/intent/follow?screen_name=HoodieFade_" target="_blank" rel="noopener"><svg><use href="#x"/></svg>Follow</a></div>
+</nav>
+
+<main>
+<header id="scan">
+  <div class="intro">
+    <h1>Find the $5,000 card in the $1&nbsp;box</h1>
+    <p class="lead">Walk past the table with your camera on. It knows what things sold for and stops on the one with the wrong sticker.</p>
+    <div class="src" role="group" aria-label="What to scan">
+      <button class="btn dark big" id="cam" type="button">Turn on the camera</button>
+      <button class="btn line big" id="pick" type="button">Photo or video</button>
+      <input id="file" type="file" accept="image/*,video/*" hidden>
+      <button class="link" id="demo" type="button" hidden>Back to the flea market clip</button>
+    </div>
+    <a class="me" href="https://x.com/intent/follow?screen_name=HoodieFade_" target="_blank" rel="noopener"><img src="avatar.jpg" alt="" width="48" height="48"><span><b>@HoodieFade_</b><small>I post AI tools like this every day</small></span><span class="btn dark follow"><svg><use href="#x"/></svg>Follow</span></a>
+  </div>
+
+  <div class="viewer" id="viewer">
+    <canvas id="view" aria-label="The picture being scanned"></canvas>
+    <video id="vid" muted playsinline loop hidden></video>
+    <div id="boxes"></div>
+    <div id="tag" hidden></div>
+    <div id="status" role="status"></div>
+    <button id="ask" class="btn white" type="button">Ask Astra about this frame</button>
+  </div>
+
+  <aside class="card" id="panel" aria-live="polite">
+    <div id="looking">
+      <h2>Looking</h2>
+      <dl>
+        <div><dt>Points in view</dt><dd id="sPoints">0</dd></div>
+        <div><dt>Items it knows by sight</dt><dd id="sItems">0</dd></div>
+        <div><dt>One look takes</dt><dd id="sMs">0 ms</dd></div>
+      </dl>
+      <p id="nothing">Nothing it knows on this table yet.</p>
+    </div>
+    <div id="found" hidden>
+      <div class="top"><canvas id="flat" width="132" height="182" aria-label="The card, straightened"></canvas><div><p class="ok" id="fMatch"></p><h2 id="fName"></h2></div></div>
+      <div class="price"><small id="fWhat"></small><b id="fValue"></b></div>
+      <label class="stick">Price on the sticker <span>$<input id="fAsk" type="number" inputmode="decimal" min="0" step="any" placeholder="?"></span></label>
+      <p class="gain" id="fGain"></p>
+      <ul class="sold" id="fSold"></ul>
+      <p class="warn" id="fCheck"></p>
+    </div>
+    <div id="log" hidden><h3>Finds on this walk</h3><ul id="finds"></ul></div>
+    <a class="slots" href="#sites"><span id="slotText"></span><b id="slotGo"></b></a>
+  </aside>
+</header>
+
+<section id="sites">
+  <div class="two">
+    <div>
+      <h2>Attach your price sites here</h2>
+      <p class="sub">These slots are empty on purpose. Paste links to sites with prices of the things you hunt, cards, coins, watches, toys, vinyl. Sold lots and auction results work best.</p>
+      <p class="sub">Astra looks up what it sees only on these sites and shows which one the price came from. If none of them has a sale, the price stays empty.</p>
+      <div class="keybox">
+        <label for="key">Your OpenAI key, so Astra can look</label>
+        <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key">
+        <p>It goes from this tab straight to OpenAI and is gone when you close the tab. OpenAI bills you for every look, and the page shows what the tokens cost.</p>
+      </div>
+    </div>
+    <div class="card slotcard">
+      <ol id="slots"></ol>
+      <div class="row"><button class="btn line" id="addSlot" type="button">One more slot</button><button class="btn dark" id="copySites" type="button">Copy as price-sites.js</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="teach">
+  <div class="two rev">
+    <div class="card teach">
+      <div class="shot" id="shot"><canvas id="crop"></canvas><button class="drop" id="shotPick" type="button">Choose a photo of the item</button><input id="shotFile" type="file" accept="image/*" hidden></div>
+      <form id="form" autocomplete="off">
+        <label>What it is<input id="tName" maxlength="80" placeholder="1999 Charizard, first edition"></label>
+        <div class="pair"><label>Sold for, $<input id="tPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label><label>Link to that sale<input id="tLink" inputmode="url" placeholder="Paste a link"></label></div>
+        <div class="row"><button class="btn dark" type="submit">Teach it this item</button><button class="btn line" id="shotNew" type="button" hidden>Another photo</button></div>
+      </form>
+    </div>
+    <div>
+      <h2>Teach it what you hunt for</h2>
+      <p class="sub">One straight photo of the front is enough. After that it spots the same thing on a table by itself, under a thumb, behind plastic, at an angle, with no key and no internet.</p>
+      <ul class="known" id="known"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="agent">
+  <h2>Let your AI attach the sites</h2>
+  <p class="sub">Paste this into Codex, Claude Code, Cursor or any agent with a browser. It finds sites with real sold prices for your thing, shows you proof and builds your own copy of the scanner.</p>
+  <div class="card win"><div class="bar"><span>PROMPT.md</span><button class="btn dark" id="copyPrompt" type="button">Copy the prompt</button></div><pre id="prompt"></pre></div>
+</section>
+
+<section id="how">
+  <h2>What happens in one look</h2>
+  <ol class="steps">
+    <li><h3>It picks out points</h3><p>Corners of letters, frames and faces, up to 900 in every frame. All of it runs on your phone.</p></li>
+    <li><h3>It compares them with items it knows</h3><p>The points have to line up as one flat thing seen at an angle.</p></li>
+    <li><h3>Astra takes the rest</h3><p>Press the button and one frame goes to GPT-6.3 Astra. It names what it can and searches your price sites.</p></li>
+    <li><h3>You get a price with a shop next to it</h3><p>Every price links to the sale. No link from your sites, no price.</p></li>
+  </ol>
+  <p class="sub small">It cannot tell a real card from a good fake. Check the thing in your hands before you pay.</p>
+</section>
+
+<div class="end">
+  <h2>Go find yours before somebody else scans the box</h2>
+  <p>I post AI tools like this every day.</p>
+  <div class="row"><a class="bigfollow follow" href="https://x.com/intent/follow?screen_name=HoodieFade_" target="_blank" rel="noopener"><img src="avatar.jpg" alt="" width="60" height="60"><span>Follow @HoodieFade_</span><svg><use href="#x"/></svg></a><a class="btn line big" href="#scan">Back to the scanner</a></div>
+</div>
+</main>
+
+<footer>
+  <div>
+    <a class="fme" href="https://x.com/HoodieFade_" target="_blank" rel="noopener"><img src="avatar.jpg" alt="" width="44" height="44"><span><b>@HoodieFade_</b><small>Free, open code, no sign-up</small></span></a>
+    <a class="btn dark follow" href="https://x.com/intent/follow?screen_name=HoodieFade_" target="_blank" rel="noopener"><svg><use href="#x"/></svg>Follow @HoodieFade_</a>
+    <p>Also from Hoodie, <a href="https://hoodiefade.github.io/seek-hide/" target="_blank" rel="noopener">Seek &amp; Hide</a>, <a href="https://hoodiefade.github.io/engine-ear/" target="_blank" rel="noopener">Engine Ear</a>, <a href="https://hoodiefade.github.io/silent-read/" target="_blank" rel="noopener">Silent Read</a> and <a href="https://hoodiefade.github.io/all-uncensored-ai/" target="_blank" rel="noopener">250 uncensored AIs</a>.</p>
+  </div>
+  <div class="srcs"><h3>Sources</h3>
+    <a href="https://www.youtube.com/watch?v=Fe0EFUlfN4U" target="_blank" rel="noopener">Flea market clip, Picking and Punching Cards on YouTube</a>
+    <a href="https://www.sportscardinvestor.com/cards/tom-brady-football/2000-bowman-roy-promotion" target="_blank" rel="noopener">eBay sales of the card, Sports Card Investor</a>
+    <a href="https://milehighcardco.com/2000_Bowman_Tom_Brady_ROY_Promotion_PSA_6_EX_MT-LOT101343.aspx" target="_blank" rel="noopener">Mile High Card Co. sale</a>
+    <a href="https://www.fanaticscollect.com/premier/eb26d0d6-9df0-11ed-ba05-0a58a9feac02" target="_blank" rel="noopener">Fanatics Collect sale</a>
+  </div>
+</footer>
+
+<div id="toast" role="status"><span id="toastText"></span><a href="https://x.com/intent/follow?screen_name=HoodieFade_" target="_blank" rel="noopener"><img src="avatar.jpg" alt="" width="30" height="30">Follow @HoodieFade_</a></div>
+<script src="engine.js"></script>
+<script src="price-sites.js"></script>
+<script src="known-items.js"></script>
+<script src="astra.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
